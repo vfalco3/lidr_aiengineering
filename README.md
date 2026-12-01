@@ -14,3 +14,7 @@ uv venv --python 3.13 --force
 
 
 uv python pin 3.13
+
+uv lock
+uv sync
+uv run pytest tests/test_embedding_schemas.py tests/test_embedding_chunker.py tests/test_embedding_embedder.py tests/test_embedding_router.py tests/test_compare.py -v

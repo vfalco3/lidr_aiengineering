@@ -12,6 +12,7 @@ dependencies = [
     "fastapi>=0.103.2",
     "httpx>=0.24.1",
     "litellm>=0.1.236",
+    "openai>=1.0.0",
     "pydantic-settings>=2.0.3",
     "pypdf>=5.0.0",
     "python-dotenv>=0.21.1",
@@ -20,6 +21,7 @@ dependencies = [
     "sse-starlette>=0.10.3",
     "streamlit>=1.23.1",
     "structlog>=23.1.0",
+    "tiktoken>=0.7.0",
     "uvicorn[standard]>=0.22.0",
 ]
 

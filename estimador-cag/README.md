@@ -94,3 +94,62 @@ Las funciones públicas de los módulos nuevos y modificados llevan docstrings e
 - Los PDF escaneados no se leen (no hay OCR).
 - `uv.lock` debe regenerarse con `uv lock` porque se añadieron `pypdf`, `python-multipart` y el grupo `dev` con `pytest`.
 - La configuración heredada (`REDIS_URL`, `PRIMARY_MODEL`, `FALLBACK_MODEL`, `OPENAI_API_KEY`, `LLM_TIMEOUT`, `LLM_RETRIES`, `CACHE_TTL`) sigue sin declararse en `app/config.py`, tal como indica `proyecto.md`. Las llamadas reales a `get_llm_wrapper` fallarán hasta resolverlo; los tests sustituyen esa dependencia.
+
+## Pipeline de embeddings (Sesión 07)
+
+El módulo `app/embedding_pipeline/` convierte presupuestos históricos en JSON en chunks estructurales (un componente = un chunk) y los vectoriza con `text-embedding-3-small` de OpenAI. Los vectores se generan en memoria y se devuelven por HTTP; **no se persisten** (la persistencia llega con PostgreSQL + pgvector).
+
+### Requisitos
+
+- `OPENAI_API_KEY` en `.env`. El `.env` actual no la tiene: añádela tú a mano.
+- Dependencias nuevas: `openai` y `tiktoken`. Tras actualizar `pyproject.toml`, ejecuta `uv lock` y luego `uv sync` para regenerar `uv.lock`.
+
+### Endpoint: `POST /embeddings/ingest`
+
+Arranca la API con `uv run uvicorn app.main:app --reload --port 8000` y abre http://localhost:8000/docs (Swagger UI). Desde ahí puedes invocar el endpoint con el contenido de `data/budgets_sample.json` como cuerpo `{"budgets": [...]}`.
+
+Códigos de respuesta:
+
+- `200`: chunks vectorizados y `stats` (`total_budgets`, `total_chunks`, `total_tokens`, `estimated_cost_usd`).
+- `422`: validación Pydantic fallida (lo gestiona FastAPI).
+- `500`: fallo de la API de embeddings; el cliente recibe un mensaje genérico y el detalle queda en los logs.
+
+En Linux o macOS también puedes llamarlo con `curl`:
+
+```bash
+curl -X POST http://localhost:8000/embeddings/ingest \
+  -H "Content-Type: application/json" \
+  --data "{\"budgets\": $(cat data/budgets_sample.json)}"
+```
+
+### Script `scripts/compare.py`
+
+Calcula la similitud coseno entre dos textos. Este repositorio no tiene un servicio `servicio_ia` en Docker: `docker-compose.yml` solo levanta Redis y la API corre en el host. Por eso la única forma de ejecutarlo es fuera de Docker, desde la raíz del proyecto y con `.env` cargado:
+
+```bash
+uv run python scripts/compare.py --text-a "OAuth 2.0 authentication backend for fintech" --text-b "JWT-based authorization service for banking app"
+```
+
+La salida tiene este formato:
+
+```
+Text A: OAuth 2.0 authentication backend for fintech
+Text B: JWT-based authorization service for banking app
+Cosine similarity: 0.8421
+```
+
+Los resultados de las tres parejas de validación están en `app/embedding_pipeline/SANITY_CHECK.md`. Ese fichero está **pendiente de rellenar** con valores reales.
+
+### Dataset de ejemplo
+
+`data/budgets_sample.json` contiene 15 presupuestos **sintéticos e inventados**, con el esquema del enunciado de la sesión. No son datos reales del curso ni de la Sesión 06.
+
+### Tests
+
+Ningún test llama a OpenAI: usan dobles del cliente y un contador de tokens determinista.
+
+```bash
+uv run pytest tests/test_embedding_schemas.py tests/test_embedding_chunker.py tests/test_embedding_embedder.py tests/test_embedding_router.py tests/test_compare.py -v
+```
+
+Los docstrings están en formato reST (`:param:`, `:returns:`, `:raises:`) para que Sphinx los documente con autodoc.

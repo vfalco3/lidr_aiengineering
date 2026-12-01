@@ -1,0 +1,196 @@
+[
+  {
+    "budget_id": "BUD-2024-001",
+    "client_metadata": {"name": "FintechCorp", "sector": "finance", "country": "ES"},
+    "project_summary": "Mobile banking API with OAuth 2.0 authentication and PSD2 compliance",
+    "main_technology": "ruby_on_rails",
+    "year": 2024,
+    "total_estimated_hours": 320,
+    "components": [
+      {"component_id": "AUTH-001", "name": "OAuth 2.0 authentication backend", "description": "Implementation of OAuth 2.0 flows (authorization code, refresh token) with JWT-based session management, multi-tenant token isolation, and rate limiting per client.", "tech_stack": ["ruby_on_rails", "postgresql", "redis"], "estimated_hours": 120, "complexity": "high", "dependencies": []},
+      {"component_id": "PSD2-002", "name": "Strong customer authentication module", "description": "Strong customer authentication flows with push and SMS confirmation, dynamic linking of amount and payee, and an audit trail for regulatory review.", "tech_stack": ["ruby_on_rails", "redis"], "estimated_hours": 90, "complexity": "high", "dependencies": ["AUTH-001"]},
+      {"component_id": "TXN-003", "name": "Transactions ledger service", "description": "Double-entry ledger for account transfers with idempotency keys and a nightly reconciliation job.", "tech_stack": ["ruby_on_rails", "postgresql"], "estimated_hours": 110, "complexity": "high", "dependencies": ["AUTH-001"]}
+    ]
+  },
+  {
+    "budget_id": "BUD-2024-002",
+    "client_metadata": {"name": "ShopNova", "sector": "ecommerce", "country": "MX"},
+    "project_summary": "Online marketplace for handmade goods with seller onboarding and payments",
+    "main_technology": "nodejs",
+    "year": 2024,
+    "total_estimated_hours": 245,
+    "components": [
+      {"component_id": "CAT-001", "name": "Product catalog API", "description": "REST API for product listings with variants, categories, full-text search and image upload to object storage.", "tech_stack": ["nodejs", "postgresql", "elasticsearch"], "estimated_hours": 95, "complexity": "medium", "dependencies": []},
+      {"component_id": "CHK-002", "name": "Checkout and payments integration", "description": "Cart, tax calculation and integration with a card payment gateway, including webhook handling for payment status changes.", "tech_stack": ["nodejs", "redis"], "estimated_hours": 80, "complexity": "high", "dependencies": ["CAT-001"]},
+      {"component_id": "SEL-003", "name": "Seller onboarding portal", "description": "React dashboard where sellers upload documents, configure payouts and manage their inventory.", "tech_stack": ["react", "nodejs"], "estimated_hours": 70, "complexity": "medium", "dependencies": ["CAT-001"]}
+    ]
+  },
+  {
+    "budget_id": "BUD-2023-003",
+    "client_metadata": {"name": "ClinicaSur", "sector": "healthcare", "country": "CO"},
+    "project_summary": "Patient appointment scheduling platform with reminders and telemedicine links",
+    "main_technology": "dotnet",
+    "year": 2023,
+    "total_estimated_hours": 290,
+    "components": [
+      {"component_id": "APP-001", "name": "Appointment scheduling service", "description": "Booking engine with doctor availability, time-slot locking and conflict detection across clinics.", "tech_stack": ["dotnet", "sqlserver"], "estimated_hours": 130, "complexity": "high", "dependencies": []},
+      {"component_id": "NOT-002", "name": "Notification service", "description": "Email and SMS reminders sent before each appointment, with templates and delivery tracking.", "tech_stack": ["dotnet", "rabbitmq"], "estimated_hours": 60, "complexity": "low", "dependencies": ["APP-001"]},
+      {"component_id": "TEL-003", "name": "Telemedicine room integration", "description": "Generates secure video room links for remote consultations and stores access logs for audit.", "tech_stack": ["dotnet", "webrtc"], "estimated_hours": 100, "complexity": "high", "dependencies": ["APP-001"]}
+    ]
+  },
+  {
+    "budget_id": "BUD-2025-004",
+    "client_metadata": {"name": "IndusMetal", "sector": "industrial", "country": "DE"},
+    "project_summary": "Predictive maintenance dashboard for CNC machines using sensor telemetry",
+    "main_technology": "go",
+    "year": 2025,
+    "total_estimated_hours": 255,
+    "components": [
+      {"component_id": "ING-001", "name": "Telemetry ingestion gateway", "description": "Receives MQTT messages from CNC sensors, validates payloads and forwards them to the time-series store.", "tech_stack": ["go", "mqtt", "influxdb"], "estimated_hours": 110, "complexity": "high", "dependencies": []},
+      {"component_id": "ALR-002", "name": "Anomaly alert rules", "description": "Configurable thresholds on vibration and temperature, with escalation to on-call engineers.", "tech_stack": ["go", "postgresql"], "estimated_hours": 60, "complexity": "medium", "dependencies": ["ING-001"]},
+      {"component_id": "DSH-003", "name": "Operations dashboard", "description": "Web dashboard with machine status, historical charts and maintenance tickets.", "tech_stack": ["typescript", "react"], "estimated_hours": 85, "complexity": "medium", "dependencies": ["ING-001"]}
+    ]
+  },
+  {
+    "budget_id": "BUD-2024-005",
+    "client_metadata": {"name": "BancoLuz", "sector": "finance", "country": "AR"},
+    "project_summary": "Credit card fraud scoring service with real-time alerts for the card operations team",
+    "main_technology": "python_fastapi",
+    "year": 2024,
+    "total_estimated_hours": 300,
+    "components": [
+      {"component_id": "SCO-001", "name": "Fraud scoring model service", "description": "Serves a gradient boosting model over HTTP, with feature retrieval from a feature store and versioned model artifacts.", "tech_stack": ["python_fastapi", "xgboost", "redis"], "estimated_hours": 140, "complexity": "high", "dependencies": []},
+      {"component_id": "ALT-002", "name": "Real-time alerting", "description": "Pushes suspicious transactions to the operations team through a websocket channel with acknowledgement tracking.", "tech_stack": ["python_fastapi", "websockets"], "estimated_hours": 80, "complexity": "medium", "dependencies": ["SCO-001"]},
+      {"component_id": "AUD-003", "name": "Decision audit trail", "description": "Stores every scoring decision with its input features for later review by compliance.", "tech_stack": ["python_fastapi", "postgresql"], "estimated_hours": 80, "complexity": "medium", "dependencies": ["SCO-001"]}
+    ]
+  },
+  {
+    "budget_id": "BUD-2023-006",
+    "client_metadata": {"name": "Moda Atlántica", "sector": "ecommerce", "country": "ES"},
+    "project_summary": "Headless storefront with personalized recommendations and multi-currency checkout",
+    "main_technology": "react",
+    "year": 2023,
+    "total_estimated_hours": 310,
+    "components": [
+      {"component_id": "FRT-001", "name": "Storefront frontend", "description": "Server-side rendered product pages with a React component library, responsive layouts and localized content.", "tech_stack": ["react", "nextjs"], "estimated_hours": 120, "complexity": "medium", "dependencies": []},
+      {"component_id": "REC-002", "name": "Recommendation engine", "description": "Collaborative filtering on purchase and browsing history, exposed as an API with caching per customer segment.", "tech_stack": ["python_fastapi", "postgresql"], "estimated_hours": 100, "complexity": "high", "dependencies": []},
+      {"component_id": "CUR-003", "name": "Multi-currency checkout", "description": "Currency conversion at checkout using daily exchange rates, with price rounding rules per market.", "tech_stack": ["nextjs", "redis"], "estimated_hours": 90, "complexity": "medium", "dependencies": ["FRT-001"]}
+    ]
+  },
+  {
+    "budget_id": "BUD-2025-007",
+    "client_metadata": {"name": "VitaSalud", "sector": "healthcare", "country": "ES"},
+    "project_summary": "Electronic prescription module integrated with pharmacy dispensing networks",
+    "main_technology": "java_spring",
+    "year": 2025,
+    "total_estimated_hours": 410,
+    "components": [
+      {"component_id": "RX-001", "name": "Prescription issuing service", "description": "Creates and signs electronic prescriptions, validating drug codes against a national catalog.", "tech_stack": ["java_spring", "postgresql", "hl7_fhir"], "estimated_hours": 180, "complexity": "high", "dependencies": []},
+      {"component_id": "PHM-002", "name": "Pharmacy network connector", "description": "Sends prescriptions to partner pharmacies and receives dispensing confirmations through an asynchronous queue.", "tech_stack": ["java_spring", "kafka"], "estimated_hours": 140, "complexity": "high", "dependencies": ["RX-001"]},
+      {"component_id": "ARC-003", "name": "Prescription archive", "description": "Long-term storage of issued prescriptions with encryption at rest and retention policies.", "tech_stack": ["java_spring", "postgresql"], "estimated_hours": 90, "complexity": "low", "dependencies": ["RX-001"]}
+    ]
+  },
+  {
+    "budget_id": "BUD-2024-008",
+    "client_metadata": {"name": "Forja Norte", "sector": "industrial", "country": "MX"},
+    "project_summary": "Warehouse robot fleet supervision console with route planning",
+    "main_technology": "python_fastapi",
+    "year": 2024,
+    "total_estimated_hours": 230,
+    "components": [
+      {"component_id": "FLT-001", "name": "Fleet state service", "description": "Tracks the position and battery level of each robot and publishes state changes to subscribers.", "tech_stack": ["python_fastapi", "redis"], "estimated_hours": 90, "complexity": "medium", "dependencies": []},
+      {"component_id": "RTE-002", "name": "Route planning module", "description": "Computes collision-free routes on a warehouse grid map and reassigns tasks when a robot stops.", "tech_stack": ["python_fastapi"], "estimated_hours": 100, "complexity": "high", "dependencies": ["FLT-001"]},
+      {"component_id": "UIX-003", "name": "Supervision console", "description": "Operator interface with a live map, manual overrides and an incident log.", "tech_stack": ["react"], "estimated_hours": 40, "complexity": "low", "dependencies": ["FLT-001"]}
+    ]
+  },
+  {
+    "budget_id": "BUD-2023-009",
+    "client_metadata": {"name": "Pagoveloz", "sector": "finance", "country": "PT"},
+    "project_summary": "Peer-to-peer payments app with KYC onboarding and transaction limits",
+    "main_technology": "flutter",
+    "year": 2023,
+    "total_estimated_hours": 360,
+    "components": [
+      {"component_id": "KYC-001", "name": "KYC onboarding flow", "description": "Identity document capture, liveness check and a review queue for manual verification by compliance agents.", "tech_stack": ["flutter", "kotlin", "aws_rekognition"], "estimated_hours": 150, "complexity": "high", "dependencies": []},
+      {"component_id": "LIM-002", "name": "Transaction limits engine", "description": "Configurable daily and monthly limits per account tier, enforced before every transfer is authorized.", "tech_stack": ["kotlin", "postgresql"], "estimated_hours": 70, "complexity": "medium", "dependencies": ["KYC-001"]},
+      {"component_id": "APP-003", "name": "Mobile payment screens", "description": "Send, request and history screens with biometric confirmation for each transfer.", "tech_stack": ["flutter"], "estimated_hours": 140, "complexity": "medium", "dependencies": ["KYC-001"]}
+    ]
+  },
+  {
+    "budget_id": "BUD-2024-010",
+    "client_metadata": {"name": "Tienda Ribera", "sector": "ecommerce", "country": "AR"},
+    "project_summary": "Subscription box service with recurring billing and delivery route planning",
+    "main_technology": "php_laravel",
+    "year": 2024,
+    "total_estimated_hours": 200,
+    "components": [
+      {"component_id": "SUB-001", "name": "Subscription management", "description": "Plans, pause and skip rules, and proration when customers change their box size.", "tech_stack": ["php_laravel", "mysql"], "estimated_hours": 90, "complexity": "medium", "dependencies": []},
+      {"component_id": "BIL-002", "name": "Recurring billing jobs", "description": "Nightly jobs that charge subscriptions, retry failed payments and notify customers about declines.", "tech_stack": ["php_laravel", "redis"], "estimated_hours": 70, "complexity": "medium", "dependencies": ["SUB-001"]},
+      {"component_id": "LOG-003", "name": "Delivery route planner", "description": "Groups orders by postal code and produces daily delivery routes for the courier team.", "tech_stack": ["php_laravel"], "estimated_hours": 40, "complexity": "low", "dependencies": ["SUB-001"]}
+    ]
+  },
+  {
+    "budget_id": "BUD-2025-011",
+    "client_metadata": {"name": "Hospital Montaña", "sector": "healthcare", "country": "CO"},
+    "project_summary": "Laboratory results portal with secure document delivery to patients",
+    "main_technology": "nodejs",
+    "year": 2025,
+    "total_estimated_hours": 215,
+    "components": [
+      {"component_id": "LAB-001", "name": "Lab results integration", "description": "Imports results from the laboratory information system through HL7 messages and maps them to patient records.", "tech_stack": ["nodejs", "hl7_v2", "postgresql"], "estimated_hours": 110, "complexity": "high", "dependencies": []},
+      {"component_id": "PDF-002", "name": "Secure document delivery", "description": "Generates signed PDF reports and delivers them through time-limited links with two-factor verification.", "tech_stack": ["nodejs", "redis"], "estimated_hours": 65, "complexity": "medium", "dependencies": ["LAB-001"]},
+      {"component_id": "AUT-003", "name": "Patient authentication", "description": "Login with email, password and one-time codes, with session timeout after inactivity.", "tech_stack": ["nodejs", "redis"], "estimated_hours": 40, "complexity": "low", "dependencies": []}
+    ]
+  },
+  {
+    "budget_id": "BUD-2023-012",
+    "client_metadata": {"name": "Aceros Iberia", "sector": "industrial", "country": "ES"},
+    "project_summary": "Quality inspection system for steel coils using camera images and defect classification",
+    "main_technology": "python_fastapi",
+    "year": 2023,
+    "total_estimated_hours": 280,
+    "components": [
+      {"component_id": "CAM-001", "name": "Camera capture service", "description": "Acquires frames from industrial cameras on the line, tags them with coil identifiers and stores them.", "tech_stack": ["python_fastapi", "opencv"], "estimated_hours": 80, "complexity": "medium", "dependencies": []},
+      {"component_id": "DEF-002", "name": "Defect classification model", "description": "Convolutional network that classifies surface defects into a fixed catalog, with confidence thresholds for manual review.", "tech_stack": ["python_fastapi", "pytorch"], "estimated_hours": 150, "complexity": "high", "dependencies": ["CAM-001"]},
+      {"component_id": "REP-003", "name": "Quality report generator", "description": "Daily summaries of defects per coil and per shift, exported as spreadsheets for the quality team.", "tech_stack": ["python_fastapi"], "estimated_hours": 50, "complexity": "low", "dependencies": ["DEF-002"]}
+    ]
+  },
+  {
+    "budget_id": "BUD-2025-013",
+    "client_metadata": {"name": "Credimas", "sector": "finance", "country": "MX"},
+    "project_summary": "Consumer loan origination platform with automated underwriting rules",
+    "main_technology": "dotnet",
+    "year": 2025,
+    "total_estimated_hours": 370,
+    "components": [
+      {"component_id": "UND-001", "name": "Underwriting rules engine", "description": "Declarative rules for income, debt ratios and bureau data, versioned and auditable per application.", "tech_stack": ["dotnet", "sqlserver"], "estimated_hours": 160, "complexity": "high", "dependencies": []},
+      {"component_id": "APL-002", "name": "Application workflow", "description": "Multi-step application form with document uploads, status tracking and reminders for incomplete files.", "tech_stack": ["dotnet", "react"], "estimated_hours": 120, "complexity": "medium", "dependencies": ["UND-001"]},
+      {"component_id": "DOC-003", "name": "Document verification", "description": "Checks uploaded payslips and bank statements with OCR and flags inconsistencies for analysts.", "tech_stack": ["dotnet", "azure_ocr"], "estimated_hours": 90, "complexity": "high", "dependencies": ["APL-002"]}
+    ]
+  },
+  {
+    "budget_id": "BUD-2024-014",
+    "client_metadata": {"name": "Calzados Duero", "sector": "ecommerce", "country": "PT"},
+    "project_summary": "Omnichannel retail platform linking an online shop with physical store inventory",
+    "main_technology": "go",
+    "year": 2024,
+    "total_estimated_hours": 260,
+    "components": [
+      {"component_id": "INV-001", "name": "Inventory synchronization service", "description": "Keeps stock levels consistent between the online catalog and point-of-sale systems in each store.", "tech_stack": ["go", "postgresql", "kafka"], "estimated_hours": 110, "complexity": "high", "dependencies": []},
+      {"component_id": "PIK-002", "name": "Click and collect flow", "description": "Reserves items online and generates pickup orders for store staff with status notifications.", "tech_stack": ["go", "react"], "estimated_hours": 90, "complexity": "medium", "dependencies": ["INV-001"]},
+      {"component_id": "RPT-003", "name": "Store sales reports", "description": "Daily sales and stock reports per store, exported to the finance data warehouse.", "tech_stack": ["go"], "estimated_hours": 60, "complexity": "low", "dependencies": ["INV-001"]}
+    ]
+  },
+  {
+    "budget_id": "BUD-2023-015",
+    "client_metadata": {"name": "Clínica Verde", "sector": "healthcare", "country": "AR"},
+    "project_summary": "Patient intake forms and clinical history digitization for outpatient clinics",
+    "main_technology": "ruby_on_rails",
+    "year": 2023,
+    "total_estimated_hours": 175,
+    "components": [
+      {"component_id": "INT-001", "name": "Digital intake forms", "description": "Configurable forms for patient registration and consent, with validation rules per clinic specialty.", "tech_stack": ["ruby_on_rails", "postgresql"], "estimated_hours": 75, "complexity": "medium", "dependencies": []},
+      {"component_id": "HIS-002", "name": "Clinical history module", "description": "Structured clinical notes and attachments per patient, with access restricted to the treating team.", "tech_stack": ["ruby_on_rails", "postgresql", "s3"], "estimated_hours": 100, "complexity": "high", "dependencies": ["INT-001"]}
+    ]
+  }
+]
