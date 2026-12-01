@@ -16,7 +16,7 @@ from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
 
-from app.embedding_pipeline.schemas import Budget, BudgetComponent, Chunk
+from app.embedding_pipeline.schemas import BUDGET_COMPONENT_CHUNK_TYPE, Budget, BudgetComponent, Chunk
 
 #: Modelo cuyo tokenizador se usa para contar tokens.
 TOKENIZER_MODEL = "text-embedding-3-small"
@@ -61,7 +61,7 @@ class JSONStructuralChunker:
 
         Los chunks salen en el mismo orden en que aparecen los presupuestos y sus componentes.
 
-        :param budgets: Presupuestos ya validados, normalmente desde ``IngestRequest``.
+        :param budgets: Presupuestos ya validados, normalmente desde ``IngestDocumentRequest``.
         :returns: Lista de :class:`~app.embedding_pipeline.schemas.Chunk`, uno por componente.
         """
         chunks: list[Chunk] = []
@@ -74,6 +74,7 @@ class JSONStructuralChunker:
                         text=text,
                         metadata=self._build_metadata(budget, component),
                         token_count=self._count_tokens(text),
+                        chunk_type=BUDGET_COMPONENT_CHUNK_TYPE,
                     )
                 )
         return chunks

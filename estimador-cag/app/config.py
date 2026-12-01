@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     REDIS_URL: str = Field(default="redis://localhost:6379/0")
     CACHE_TTL: int = Field(default=86400, ge=1)
 
+    # PostgreSQL con pgvector para persistir presupuestos (Sesión 08).
+    DATABASE_URL: str = Field(default="postgresql+asyncpg://estimator:estimator@localhost:5432/estimator")
+
     # Ventana deslizante de sesiones: número de pares usuario+asistente que se envían al LLM
     MAX_TURNS: int = Field(default=6, ge=1)
 

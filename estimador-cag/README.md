@@ -97,48 +97,16 @@ Las funciones públicas de los módulos nuevos y modificados llevan docstrings e
 
 ## Pipeline de embeddings (Sesión 07)
 
-El módulo `app/embedding_pipeline/` convierte presupuestos históricos en JSON en chunks estructurales (un componente = un chunk) y los vectoriza con `text-embedding-3-small` de OpenAI. Los vectores se generan en memoria y se devuelven por HTTP; **no se persisten** (la persistencia llega con PostgreSQL + pgvector).
+El módulo `app/embedding_pipeline/` convierte presupuestos históricos en JSON en chunks estructurales (un componente = un chunk) y los vectoriza con `text-embedding-3-small` de OpenAI. Desde la Sesión 08 los presupuestos **se persisten** en PostgreSQL con pgvector; ver la sección «Persistencia y búsqueda semántica (Sesión 08)» al final.
 
 ### Requisitos
 
 - `OPENAI_API_KEY` en `.env`. El `.env` actual no la tiene: añádela tú a mano.
 - Dependencias nuevas: `openai` y `tiktoken`. Tras actualizar `pyproject.toml`, ejecuta `uv lock` y luego `uv sync` para regenerar `uv.lock`.
 
-### Endpoint: `POST /embeddings/ingest`
+### Endpoints y script (Sesión 07 → Sesión 08)
 
-Arranca la API con `uv run uvicorn app.main:app --reload --port 8000` y abre http://localhost:8000/docs (Swagger UI). Desde ahí puedes invocar el endpoint con el contenido de `data/budgets_sample.json` como cuerpo `{"budgets": [...]}`.
-
-Códigos de respuesta:
-
-- `200`: chunks vectorizados y `stats` (`total_budgets`, `total_chunks`, `total_tokens`, `estimated_cost_usd`).
-- `422`: validación Pydantic fallida (lo gestiona FastAPI).
-- `500`: fallo de la API de embeddings; el cliente recibe un mensaje genérico y el detalle queda en los logs.
-
-En Linux o macOS también puedes llamarlo con `curl`:
-
-```bash
-curl -X POST http://localhost:8000/embeddings/ingest \
-  -H "Content-Type: application/json" \
-  --data "{\"budgets\": $(cat data/budgets_sample.json)}"
-```
-
-### Script `scripts/compare.py`
-
-Calcula la similitud coseno entre dos textos. Este repositorio no tiene un servicio `servicio_ia` en Docker: `docker-compose.yml` solo levanta Redis y la API corre en el host. Por eso la única forma de ejecutarlo es fuera de Docker, desde la raíz del proyecto y con `.env` cargado:
-
-```bash
-uv run python scripts/compare.py --text-a "OAuth 2.0 authentication backend for fintech" --text-b "JWT-based authorization service for banking app"
-```
-
-La salida tiene este formato:
-
-```
-Text A: OAuth 2.0 authentication backend for fintech
-Text B: JWT-based authorization service for banking app
-Cosine similarity: 0.8421
-```
-
-Los resultados de las tres parejas de validación están en `app/embedding_pipeline/SANITY_CHECK.md`. Ese fichero está **pendiente de rellenar** con valores reales.
+En la Sesión 07 `POST /embeddings/ingest` devolvía chunks con vectores y `scripts/compare.py` comparaba pares de textos. Ambos han cambiado en la Sesión 08: el endpoint persiste y devuelve solo identificadores, y `compare.py` se ha sustituido por `scripts/query_examples.py`. Los detalles actuales están en la sección de la Sesión 08.
 
 ### Dataset de ejemplo
 
@@ -149,7 +117,67 @@ Los resultados de las tres parejas de validación están en `app/embedding_pipel
 Ningún test llama a OpenAI: usan dobles del cliente y un contador de tokens determinista.
 
 ```bash
-uv run pytest tests/test_embedding_schemas.py tests/test_embedding_chunker.py tests/test_embedding_embedder.py tests/test_embedding_router.py tests/test_compare.py -v
+uv run pytest tests/test_embedding_schemas.py tests/test_embedding_chunker.py tests/test_embedding_embedder.py tests/test_embedding_router.py tests/test_embedding_models.py tests/test_query_examples.py -v
 ```
 
 Los docstrings están en formato reST (`:param:`, `:returns:`, `:raises:`) para que Sphinx los documente con autodoc.
+
+## Persistencia y búsqueda semántica (Sesión 08)
+
+PostgreSQL con pgvector persiste cada presupuesto como un `document` con sus `chunks` (cada uno con su embedding) en una sola transacción, y `POST /search` devuelve los *k* chunks más cercanos por distancia coseno.
+
+### Puesta en marcha
+
+En Windows, `arrancar.cmd`; en Linux y macOS, `./arrancar.sh`. Los dos llaman a `arrancar.py`, que hace todo el flujo de esta sección en orden: levanta Postgres, aplica las migraciones, ejecuta los tests, arranca la API en el puerto 8080 en otra ventana, ingiere el dataset y genera `output_examples.txt`. Los pasos manuales de abajo son equivalentes.
+
+```bash
+docker compose up -d postgres
+docker compose exec postgres psql -U estimator -d estimator -c "SELECT version();"
+uv run alembic upgrade head
+uv run python scripts/dev.py --port 8080
+```
+
+El servicio IA no tiene contenedor en este repositorio: la API corre en el host, como indica `docker-compose.yml`. Por eso los comandos del enunciado `docker compose run --rm ai_service ...` se ejecutan aquí con `uv run`.
+
+### Contratos
+
+- `POST /embeddings/ingest` recibe `{source_path, document_type, content}`, donde `content` es el presupuesto completo. Responde `200` con `document_id`, `chunks_created`, `embedding_dimension` (1536) e `ingestion_time_ms`. Si ya existe ese `source_path`, responde `409` con `document_id`. Ante un fallo del embedder responde `500` genérico y no deja filas.
+- `POST /search` recibe `{query, k}` (`k` entre 1 y 100, por defecto 5) y devuelve `chunk_id`, `document_id`, `chunk_type`, `content`, `distance` y `metadata` por resultado.
+
+Ingesta de los 15 presupuestos del dataset (con la API levantada en el puerto 8080; si no, ajusta `API_BASE_URL`):
+
+```bash
+API_BASE_URL=http://127.0.0.1:8080 uv run python scripts/ingest_sample.py
+```
+
+Las cinco consultas de ejemplo se ejecutan con `API_BASE_URL=http://127.0.0.1:8080 uv run python scripts/query_examples.py`. Para guardar la salida: `... > output_examples.txt`.
+
+### Decisiones de diseño
+
+**(a) Dos tablas y no una.** Un presupuesto produce N chunks. Con una sola tabla, los metadatos del documento se duplicarían en cada fila y no habría integridad referencial. Con `documents` y `chunks` unidas por una clave foránea con `ON DELETE CASCADE`, borrar un presupuesto borra sus chunks en la misma operación.
+
+**(b) `metadata` como JSONB y no como columnas.** Lo estable (tipo de documento, tipo de chunk, fechas) va en columnas tipadas. Lo variable, que el chunker puede enriquecer (tags, ámbito, tecnologías), va en JSONB. El índice GIN permite consultar por claves arbitrarias sin migrar el esquema cada vez que aparece una clave nueva.
+
+**(c) `cosine_distance` y no L2 ni producto interno.** Los embeddings de OpenAI están normalizados, así que coseno y producto interno dan resultados equivalentes. Usamos coseno porque es la convención más común en RAG y porque el futuro índice HNSW debe construirse con la misma operator class (`vector_cosine_ops`). Si la consulta usa un operador y el índice otro, Postgres ignora el índice en silencio y hace un sequential scan sin avisar.
+
+**(d) Sin índice vectorial todavía.** Es deliberado. El sequential scan es el baseline contra el que se medirá el impacto del índice en directo. Para unas decenas de documentos y cientos de chunks, la latencia es aceptable.
+
+### Limitaciones conocidas
+
+- `ix_documents_source_path` es un índice **no único**, como indica el enunciado. Dos peticiones simultáneas con el mismo `source_path` podrían pasar la comprobación de duplicados a la vez. Una restricción `UNIQUE` lo cerraría, pero cambiaría el esquema acordado.
+- `output_examples.txt` no está generado en este repositorio: requiere la API, Postgres y la clave de OpenAI en `.env`. Hay que ejecutar el script y guardar su salida real, sin rellenarla a mano.
+
+### Tests de la Sesión 08
+
+```bash
+uv run pytest tests/test_embedding_router.py tests/test_embedding_models.py tests/test_query_examples.py tests/test_ingest_sample.py -v
+```
+
+Los tests de `tests/test_embedding_models.py` no necesitan base de datos: comprueban el esquema, el operador `<=>` de la consulta y el SQL offline de Alembic.
+
+Los de `tests/test_embedding_integration.py` ejecutan la ingesta, la búsqueda, el duplicado, el rollback y el borrado en cascada contra PostgreSQL real. Se saltan si no se define `TEST_DATABASE_URL`, y usan una base de datos dedicada (`estimator_test`), nunca la de trabajo:
+
+```bash
+docker compose exec postgres psql -U estimator -d estimator -c "CREATE DATABASE estimator_test;"
+TEST_DATABASE_URL=postgresql+asyncpg://estimator:estimator@localhost:5432/estimator_test uv run pytest tests/test_embedding_integration.py -v
+```

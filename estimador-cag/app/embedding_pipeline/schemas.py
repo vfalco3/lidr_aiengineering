@@ -1,7 +1,7 @@
 """Modelos Pydantic del pipeline de embeddings.
 
 Los modelos reflejan el esquema JSON de presupuestos históricos y los payloads
-de ``POST /embeddings/ingest``. Los nombres de campos están en inglés.
+de ``POST /embeddings/ingest`` y ``POST /search``. Los nombres de campos están en inglés.
 """
 
 from __future__ import annotations
@@ -91,6 +91,10 @@ class Budget(BaseModel):
         return components
 
 
+#: Tipo de chunk que produce el chunker estructural; se persiste en ``chunks.chunk_type``.
+BUDGET_COMPONENT_CHUNK_TYPE = "budget_component"
+
+
 class Chunk(BaseModel):
     """Fragmento listo para embeber.
 
@@ -98,12 +102,14 @@ class Chunk(BaseModel):
     :ivar text: Texto que se enviará a la API de embeddings.
     :ivar metadata: Campos filtrables que viajan con el chunk pero no se embeben.
     :ivar token_count: Número de tokens de ``text`` según tiktoken.
+    :ivar chunk_type: Tipo de chunk; el chunker estructural produce ``budget_component``.
     """
 
     chunk_id: str = Field(min_length=1)
     text: str = Field(min_length=1)
     metadata: dict[str, Any] = Field(default_factory=dict)
     token_count: int = Field(ge=0)
+    chunk_type: str = Field(default=BUDGET_COMPONENT_CHUNK_TYPE, min_length=1, max_length=50)
 
 
 class EmbeddedChunk(Chunk):
@@ -115,36 +121,85 @@ class EmbeddedChunk(Chunk):
     embedding: list[float] = Field(min_length=1)
 
 
-class IngestRequest(BaseModel):
-    """Payload de entrada de ``POST /embeddings/ingest``.
+class IngestDocumentRequest(BaseModel):
+    """Payload de ``POST /embeddings/ingest``: un presupuesto completo como documento.
 
-    :ivar budgets: Presupuestos a procesar; no puede estar vacío.
+    :ivar source_path: Ruta de origen del presupuesto; es la clave de deduplicación.
+    :ivar document_type: Tipo de documento, por ejemplo ``historical_budget``.
+    :ivar content: Presupuesto completo, validado con :class:`Budget`.
     """
 
-    budgets: list[Budget] = Field(min_length=1)
+    source_path: str = Field(min_length=1)
+    document_type: str = Field(min_length=1, max_length=50)
+    content: Budget
 
 
-class IngestStats(BaseModel):
-    """Estadísticas agregadas de una ingesta.
+class IngestDocumentResponse(BaseModel):
+    """Respuesta 200 de ``POST /embeddings/ingest``: identificadores y métricas, sin vectores.
 
-    :ivar total_budgets: Número de presupuestos recibidos.
-    :ivar total_chunks: Número de chunks generados y vectorizados.
-    :ivar total_tokens: Suma de ``token_count`` de todos los chunks.
-    :ivar estimated_cost_usd: Coste estimado en USD según :data:`app.embedding_pipeline.embedder.PRICE_USD_PER_MILLION_TOKENS`.
+    :ivar document_id: Identificador del documento creado en ``documents``.
+    :ivar chunks_created: Número de filas insertadas en ``chunks``.
+    :ivar embedding_dimension: Dimensión de los vectores persistidos.
+    :ivar ingestion_time_ms: Tiempo total de la ingesta en milisegundos.
     """
 
-    total_budgets: int = Field(ge=0)
-    total_chunks: int = Field(ge=0)
-    total_tokens: int = Field(ge=0)
-    estimated_cost_usd: float = Field(ge=0)
+    document_id: int = Field(ge=1)
+    chunks_created: int = Field(ge=0)
+    embedding_dimension: int = Field(ge=1)
+    ingestion_time_ms: int = Field(ge=0)
 
 
-class IngestResponse(BaseModel):
-    """Respuesta de ``POST /embeddings/ingest``.
+class IngestConflictResponse(BaseModel):
+    """Cuerpo de la respuesta 409 cuando ya existe un documento con el mismo ``source_path``.
 
-    :ivar chunks: Chunks vectorizados, en el mismo orden que la entrada.
-    :ivar stats: Estadísticas agregadas.
+    :ivar detail: Mensaje fijo ``Document already ingested``.
+    :ivar document_id: Identificador del documento que ya existe.
     """
 
-    chunks: list[EmbeddedChunk]
-    stats: IngestStats
+    detail: str
+    document_id: int
+
+
+class SearchRequest(BaseModel):
+    """Payload de ``POST /search``.
+
+    :ivar query: Texto de la consulta semántica.
+    :ivar k: Número de chunks más cercanos a devolver, entre 1 y 100.
+    """
+
+    query: str = Field(min_length=1)
+    k: int = Field(default=5, ge=1, le=100)
+
+
+class SearchResult(BaseModel):
+    """Un resultado de búsqueda. ``chunk_id`` es el identificador numérico de la tabla ``chunks``.
+
+    :ivar chunk_id: Clave primaria de la fila en ``chunks``.
+    :ivar document_id: Documento al que pertenece el chunk.
+    :ivar chunk_type: Tipo de chunk.
+    :ivar content: Texto del chunk tal como se persistió.
+    :ivar distance: Distancia coseno entre la consulta y el chunk; menor es más parecido.
+    :ivar metadata: Metadatos JSONB del chunk.
+    """
+
+    chunk_id: int
+    document_id: int
+    chunk_type: str
+    content: str
+    distance: float
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class SearchResponse(BaseModel):
+    """Respuesta de ``POST /search``.
+
+    :ivar query: Consulta recibida, sin modificar.
+    :ivar k: Número de resultados pedido.
+    :ivar search_time_ms: Tiempo de embeber la consulta y ejecutar el SQL, en milisegundos.
+    :ivar results: Chunks ordenados por distancia coseno ascendente.
+    """
+
+    query: str
+    k: int
+    search_time_ms: int = Field(ge=0)
+    results: list[SearchResult]

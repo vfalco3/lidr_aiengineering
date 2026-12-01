@@ -14,7 +14,14 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from app.embedding_pipeline.schemas import Budget, Chunk, EmbeddedChunk, IngestRequest
+from app.embedding_pipeline.schemas import (
+    BUDGET_COMPONENT_CHUNK_TYPE,
+    Budget,
+    Chunk,
+    EmbeddedChunk,
+    IngestDocumentRequest,
+    SearchRequest,
+)
 
 SAMPLE_PATH = Path(__file__).resolve().parents[1] / "data" / "budgets_sample.json"
 
@@ -140,17 +147,39 @@ def test_country_must_be_two_uppercase_letters(country: str) -> None:
         Budget.model_validate(data)
 
 
-def test_ingest_request_rejects_empty_budget_list() -> None:
-    """La petición de ingesta necesita al menos un presupuesto."""
+def test_ingest_document_request_requires_source_path() -> None:
+    """La petición de ingesta necesita ``source_path``; sin él no es válida."""
     with pytest.raises(ValidationError):
-        IngestRequest(budgets=[])
+        IngestDocumentRequest(document_type="historical_budget", content=Budget.model_validate(valid_budget_dict()))
 
 
-def test_ingest_request_accepts_sample_budgets() -> None:
-    """Las 15 muestras del dataset forman una petición de ingesta válida."""
-    request = IngestRequest(budgets=[Budget.model_validate(item) for item in load_sample_raw()])
+def test_ingest_document_request_accepts_a_full_budget() -> None:
+    """Un documento con ruta, tipo y presupuesto válido se acepta y conserva el presupuesto."""
+    request = IngestDocumentRequest(
+        source_path="data/budgets/BUD-2024-001.json",
+        document_type="historical_budget",
+        content=Budget.model_validate(valid_budget_dict()),
+    )
 
-    assert len(request.budgets) == 15
+    assert request.content.budget_id == "BUD-2024-001"
+    assert len(request.content.components) == len(valid_budget_dict()["components"])
+
+
+def test_search_request_defaults_k_to_five_and_rejects_out_of_range() -> None:
+    """``k`` vale 5 por defecto y debe estar entre 1 y 100."""
+    assert SearchRequest(query="texto").k == 5
+
+    with pytest.raises(ValidationError):
+        SearchRequest(query="texto", k=0)
+    with pytest.raises(ValidationError):
+        SearchRequest(query="texto", k=101)
+
+
+def test_chunk_type_defaults_to_budget_component() -> None:
+    """Un chunk sin tipo explícito queda marcado como ``budget_component``."""
+    chunk = Chunk(chunk_id="BUD-2024-001::AUTH-001", text="x", token_count=1)
+
+    assert chunk.chunk_type == BUDGET_COMPONENT_CHUNK_TYPE == "budget_component"
 
 
 def test_chunk_rejects_negative_token_count() -> None:

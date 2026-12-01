@@ -1,6 +1,6 @@
 # Sanity check de embeddings: Sesión 07
 
-> **Estado: pendiente de ejecución.** Los valores de similitud se obtienen llamando a la API de OpenAI (`text-embedding-3-small`) con la clave de tu `.env`. Esa ejecución no se ha hecho todavía, así que la tabla está vacía a propósito. Rellénala con la salida real de `scripts/compare.py` y no con valores estimados.
+> **Estado: pendiente de ejecución.** Los valores de similitud se obtienen llamando a la API de OpenAI (`text-embedding-3-small`) con la clave de tu `.env`. Esa ejecución no se ha hecho todavía, así que la tabla está vacía a propósito. Rellénala con la salida real y no con valores estimados. Nota de la Sesión 08: `scripts/compare.py` ha sido sustituido por `scripts/query_examples.py`; este registro corresponde a la Sesión 07.
 
 Este sanity check no es una validación formal del modelo. Es un mínimo aceptable que demuestra que el pipeline funciona de extremo a extremo y que los embeddings separan razonablemente textos cercanos de textos lejanos.
 
